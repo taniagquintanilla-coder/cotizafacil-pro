@@ -1,0 +1,51 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acceso | CotizaFácil</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+    <main>
+        <h1>CotizaFácil</h1>
+        <h2>Tu espacio de trabajo</h2>
+
+        <section>
+            <h3>Crear cuenta</h3>
+
+            <form id="form-registro">
+                <input type="email" id="correo-registro"
+                    placeholder="Correo electrónico" required>
+
+                <input type="password" id="password-registro"
+                    placeholder="Contraseña (mínimo 6 caracteres)"
+                    minlength="6" required>
+
+                <button type="submit">Registrarme</button>
+            </form>
+        </section>
+
+        <section>
+            <h3>Iniciar sesión</h3>
+
+            <form id="form-login">
+                <input type="email" id="correo-login"
+                    placeholder="Correo electrónico" required>
+
+                <input type="password" id="password-login"
+                    placeholder="Contraseña" required>
+
+                <button type="submit">Entrar</button>
+            </form>
+        </section>
+
+        <p id="mensaje-acceso" role="status"></p>
+    </main>
+
+    <script src="acceso.js"></script>
+</body>
+</html>
