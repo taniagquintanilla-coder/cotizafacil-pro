@@ -274,3 +274,60 @@ input {
 .boton-whatsapp:hover {
     background-color: #1DA851;
 }
+
+/* AJUSTE DE TABLA PARA CELULARES */
+
+
+/* AJUSTE PROFESIONAL DE TABLAS EN CELULARES */
+
+@media screen and (max-width: 600px) {
+
+    #cotizacion-generada {
+        padding: 12px;
+    }
+
+    .documento-cotizacion {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        padding: 10px;
+        overflow: hidden;
+    }
+
+    .documento-cotizacion table {
+        width: 100%;
+        max-width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+        font-size: 10px;
+    }
+
+    .documento-cotizacion th,
+    .documento-cotizacion td {
+        padding: 7px 2px;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        text-align: center;
+    }
+
+    .documento-cotizacion th:nth-child(1),
+    .documento-cotizacion td:nth-child(1) {
+        width: 40%;
+    }
+
+    .documento-cotizacion th:nth-child(2),
+    .documento-cotizacion td:nth-child(2) {
+        width: 16%;
+    }
+
+    .documento-cotizacion th:nth-child(3),
+    .documento-cotizacion td:nth-child(3) {
+        width: 22%;
+    }
+
+    .documento-cotizacion th:nth-child(4),
+    .documento-cotizacion td:nth-child(4) {
+        width: 22%;
+    }
+}
+
