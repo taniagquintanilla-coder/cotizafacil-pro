@@ -6,6 +6,16 @@ const clienteSupabase = window.clienteSupabase;
 
 let negocioId = null;
 
+let usuarioId = null;
+// CREAR CLAVES DE ALMACENAMIENTO POR USUARIO
+
+function clavePorUsuario(nombre) {
+    if (!usuarioId) {
+        throw new Error("El usuario todavía no está identificado.");
+    }
+
+    return `${nombre}_${usuarioId}`;
+}
 async function cargarNegocioActual() {
     try {
         // Esperar a que termine la comprobación de acceso
@@ -34,7 +44,7 @@ async function cargarNegocioActual() {
             console.error("Error al consultar el negocio:", error);
             return;
         }
-
+        usuarioId = usuario.user.id;
         negocioId = negocio.id;
 
         console.log("Negocio conectado correctamente.");
@@ -67,43 +77,56 @@ function formatearFecha(fecha) {
 
     return fecha;
 }
-// GUARDAR EL NOMBRE DEL NEGOCIOa
+// CONFIGURAR LOS DATOS DEL NEGOCIO POR USUARIO
 
-nombreNegocio.addEventListener("input", function() {
-    localStorage.setItem("nombreNegocio", nombreNegocio.value);
-});
+async function configurarDatosNegocio() {
 
-// RECUPERAR EL NOMBRE GUARDADO
+    await cargarNegocioActual();
 
-nombreNegocio.value = localStorage.getItem("nombreNegocio") || "";
+    // GUARDAR EL NOMBRE DEL NEGOCIO
+    nombreNegocio.addEventListener("input", function() {
+        localStorage.setItem(
+            clavePorUsuario("nombreNegocio"),
+            nombreNegocio.value
+        );
+    });
 
-// MOSTRAR EL LOGO
+    // RECUPERAR EL NOMBRE GUARDADO
+    nombreNegocio.value =
+        localStorage.getItem(clavePorUsuario("nombreNegocio")) || "";
 
-logoNegocio.addEventListener("change", function() {
-    const archivo = logoNegocio.files[0];
+    // MOSTRAR Y GUARDAR EL LOGO
+    logoNegocio.addEventListener("change", function() {
+        const archivo = logoNegocio.files[0];
 
-    if (archivo) {
-        const lector = new FileReader();
+        if (archivo) {
+            const lector = new FileReader();
 
-        lector.onload = function(evento) {
-            vistaLogo.src = evento.target.result;
-            vistaLogo.style.display = "block";
+            lector.onload = function(evento) {
+                vistaLogo.src = evento.target.result;
+                vistaLogo.style.display = "block";
 
-            localStorage.setItem("logoNegocio", evento.target.result);
-        };
+                localStorage.setItem(
+                    clavePorUsuario("logoNegocio"),
+                    evento.target.result
+                );
+            };
 
-        lector.readAsDataURL(archivo);
+            lector.readAsDataURL(archivo);
+        }
+    });
+
+    // RECUPERAR EL LOGO GUARDADO
+    const logoGuardado =
+        localStorage.getItem(clavePorUsuario("logoNegocio"));
+
+    if (logoGuardado) {
+        vistaLogo.src = logoGuardado;
+        vistaLogo.style.display = "block";
     }
-});
-
-// RECUPERAR EL LOGO GUARDADO
-
-const logoGuardado = localStorage.getItem("logoNegocio");
-
-if (logoGuardado) {
-    vistaLogo.src = logoGuardado;
-    vistaLogo.style.display = "block";
 }
+
+configurarDatosNegocio();
 
 // LISTA DE PRODUCTOS
 
@@ -308,7 +331,7 @@ botonGenerar.addEventListener("click", async function() {
         `;
     });
 
-    const logo = localStorage.getItem("logoNegocio");
+  const logo = localStorage.getItem(clavePorUsuario("logoNegocio"));
 
     cotizacionGenerada.innerHTML = `
         
@@ -486,25 +509,31 @@ botonNueva.addEventListener("click", function() {
 
 const listaHistorial = document.getElementById("lista-historial");
 
-let historialCotizaciones = JSON.parse(
-    localStorage.getItem("historialCotizaciones")
-) || [];
 
+let historialCotizaciones = [];
 
 
 // GUARDAR COTIZACIÓN
 
-function guardarEnHistorial(cotizacion) {
+async function guardarEnHistorial(cotizacion) {
+
+    await cargarNegocioActual();
+
+    if (!usuarioId || !negocioId) {
+        console.error("No se pudo identificar la cuenta.");
+        return;
+    }
+
     historialCotizaciones.push(cotizacion);
 
     localStorage.setItem(
-        "historialCotizaciones",
+        clavePorUsuario("historialCotizaciones"),
         JSON.stringify(historialCotizaciones)
     );
 
     mostrarHistorial();
 
-    guardarCotizacionEnSupabase(cotizacion);
+    await guardarCotizacionEnSupabase(cotizacion);
 }
 
 
@@ -512,11 +541,11 @@ function guardarEnHistorial(cotizacion) {
 
 async function guardarCotizacionEnSupabase(cotizacion) {
     try {
-        if (!negocioId) {
+        if (!negocioId || !usuarioId) {
             await cargarNegocioActual();
         }
 
-        if (!negocioId) {
+        if (!negocioId || !usuarioId) {
             console.error("No se encontró el negocio del usuario.");
             return;
         }
@@ -542,7 +571,7 @@ async function guardarCotizacionEnSupabase(cotizacion) {
         cotizacion.idSupabase = data.id;
 
         localStorage.setItem(
-            "historialCotizaciones",
+            clavePorUsuario("historialCotizaciones"),
             JSON.stringify(historialCotizaciones)
         );
 
@@ -552,6 +581,8 @@ async function guardarCotizacionEnSupabase(cotizacion) {
         console.error("Error al guardar en Supabase:", error);
     }
 }
+
+
 // ACTUALIZAR COTIZACIÓN EN SUPABASE
 
 async function actualizarCotizacionEnSupabase(original, actualizada) {
@@ -564,7 +595,7 @@ async function actualizarCotizacionEnSupabase(original, actualizada) {
             if (!negocioId) {
                 alert("No se pudo identificar el negocio.");
                 return false;
-            }
+            } 
 
             const { error } = await clienteSupabase
                 .from("cotizaciones")
@@ -582,15 +613,14 @@ async function actualizarCotizacionEnSupabase(original, actualizada) {
                 .eq("negocio_id", negocioId);
 
             if (error) throw error;
-        }
+        } 
 
         Object.assign(original, actualizada);
 
         localStorage.setItem(
-            "historialCotizaciones", 
-            JSON.stringify(historialCotizaciones)
-        );
-
+    clavePorUsuario("historialCotizaciones"),
+    JSON.stringify(historialCotizaciones)
+);
         mostrarHistorial();
 
         console.log("Cotización actualizada correctamente.");
@@ -647,16 +677,31 @@ function mostrarHistorial() {
     });
 }
 
+
+
 // RECUPERAR HISTORIAL DESDE SUPABASE
 
 async function cargarHistorialDesdeSupabase() {
     try {
         await cargarNegocioActual();
 
-        if (!negocioId) {
+        if (!negocioId || !usuarioId) {
             console.error("No se pudo identificar el negocio.");
             return;
         }
+
+        // RECUPERAR EL HISTORIAL DE ESTA CUENTA
+        historialCotizaciones = JSON.parse(
+            localStorage.getItem(
+                clavePorUsuario("historialCotizaciones")
+            )
+        ) || [];
+
+        const nombreGuardado =
+            localStorage.getItem(clavePorUsuario("nombreNegocio")) || "";
+
+        const logoGuardado =
+            localStorage.getItem(clavePorUsuario("logoNegocio")) || "";
 
         const { data, error } = await clienteSupabase
             .from("cotizaciones")
@@ -674,8 +719,8 @@ async function cargarHistorialDesdeSupabase() {
             if (!yaExiste) {
                 historialCotizaciones.push({
                     idSupabase: registro.id,
-                    negocio: localStorage.getItem("nombreNegocio") || "",
-                    logo: localStorage.getItem("logoNegocio") || "",
+                    negocio: nombreGuardado,
+                    logo: logoGuardado,
                     cliente: registro.cliente,
                     telefono: registro.telefono || "",
                     vencimiento: registro.vencimiento || "",
@@ -692,7 +737,7 @@ async function cargarHistorialDesdeSupabase() {
         });
 
         localStorage.setItem(
-            "historialCotizaciones",
+            clavePorUsuario("historialCotizaciones"),
             JSON.stringify(historialCotizaciones)
         );
 
@@ -704,7 +749,6 @@ async function cargarHistorialDesdeSupabase() {
         console.error("Error al recuperar el historial:", error);
     }
 }
-
 
 // DUPLICAR COTIZACIÓN
 
@@ -852,9 +896,9 @@ listaHistorial.addEventListener("click", async function(evento) {
         if (cotizacion.idSupabase) {
             const { error } = await clienteSupabase
                 .from("cotizaciones")
-                .delete()
-                .eq("id", cotizacion.idSupabase);
-
+               .delete()
+.eq("id", cotizacion.idSupabase)
+.eq("negocio_id", negocioId);
             if (error) {
                 console.error("Error al eliminar en Supabase:", error);
                 alert("No se pudo eliminar la cotización de la nube.");
@@ -865,10 +909,10 @@ listaHistorial.addEventListener("click", async function(evento) {
         // Eliminar del historial local
         historialCotizaciones.splice(indice, 1);
 
-        localStorage.setItem(
-            "historialCotizaciones",
-            JSON.stringify(historialCotizaciones)
-        );
+       localStorage.setItem(
+    clavePorUsuario("historialCotizaciones"),
+    JSON.stringify(historialCotizaciones)
+);
 
         mostrarHistorial();
     }
@@ -977,4 +1021,23 @@ botonImprimir.addEventListener("click", function() {
 
     window.print();
 
+});
+// CERRAR SESIÓN
+const botonCerrarSesion = document.getElementById("cerrar-sesion");
+
+botonCerrarSesion.addEventListener("click", async function() {
+
+    const confirmar = confirm("¿Deseas cerrar tu sesión?");
+
+    if (!confirmar) return;
+
+    const { error } = await clienteSupabase.auth.signOut();
+
+    if (error) {
+        console.error("Error al cerrar sesión:", error);
+        alert("No se pudo cerrar la sesión.");
+        return;
+    }
+
+    window.location.replace("acceso.html");
 });
