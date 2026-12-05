@@ -1,0 +1,146 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suscripción | CotizaFácil</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #F4F1EC;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .contenedor {
+            background: white;
+            padding: 35px 25px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 420px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            color: #76533D;
+        }
+
+        .precio {
+            font-size: 36px;
+            font-weight: bold;
+            color: #76533D;
+        }
+
+        p {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        button {
+            background: #76533D;
+            color: white;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        #mensaje {
+            margin-top: 18px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="contenedor">
+        <h1>CotizaFácil</h1>
+
+        <h2>Activa tu espacio de trabajo</h2>
+
+        <p class="precio">$99 MXN</p>
+        <p>por mes</p>
+
+        <p>
+            Crea cotizaciones profesionales para tu negocio,
+            administra tus clientes y guarda tu historial.
+        </p>
+
+        <button id="btn-suscribirme">
+            Suscribirme ahora
+        </button>
+
+        <p id="mensaje" role="status"></p>
+    </main>
+
+  
+<script>
+    const URL_SUPABASE = "https://wueeylidpudzwlqtjvlu.supabase.co";
+
+    const CLAVE_PUBLICA = "sb_publishable_CdLZJtOxAgVJvLrt4qnR9A_t3Ca4jRW";
+
+    const clientePago = window.supabase.createClient(
+        URL_SUPABASE,
+        CLAVE_PUBLICA
+    );
+
+    const boton = document.getElementById("btn-suscribirme");
+    const mensaje = document.getElementById("mensaje");
+
+    boton.addEventListener("click", async function () {
+        boton.disabled = true;
+        mensaje.textContent = "Preparando tu pago...";
+
+        try {
+            const { data: sesionData, error: sesionError } =
+                await clientePago.auth.getSession();
+
+            if (sesionError || !sesionData.session) {
+                window.location.href = "acceso.html";
+                return;
+            }
+
+            const { data, error } =
+                await clientePago.functions.invoke("crear-checkout");
+
+            if (error) {
+                throw error;
+            }
+
+            if (!data || !data.checkout_url) {
+                throw new Error("No se recibió el enlace de pago.");
+            }
+
+            window.location.href = data.checkout_url;
+
+        } catch (error) {
+            console.error("Error al iniciar el pago:", error);
+            mensaje.textContent =
+                "No se pudo preparar el pago. Intenta nuevamente.";
+            boton.disabled = false;
+        }
+    });
+</script>
+</body>
+</html>
+  
+
+
